@@ -1,27 +1,27 @@
 # YenOS 0.5
 
-一个为低预算设备设计的轻量实验系统。轻量、自由、少折腾：打开就是桌面，不需要注册或登录，单个 ROM 只有 64 KiB。
+A lightweight experimental operating system for low-budget devices. Small, free, and free of ceremony: it boots straight to a desktop, needs no registration or login, and fits in a 64 KiB ROM.
 
-作者：SidBlack（[@1mamissi](https://github.com/1mamissi)）
+Author: SidBlack ([@1mamissi](https://github.com/1mamissi))
 
-## 仓库结构
+## Repository layout
 
-| 目录 | 内容 |
+| Directory | Contents |
 | --- | --- |
-| [`pc/`](pc/) | 电脑端：自写 x86 内核、桌面、终端、YSH 脚本，以及 QEMU 启动和可选的本机浏览器桥接 |
-| [`android/`](android/) | 手机端：同一份内核、自写的固定镜像 x86 解释器、Android 宿主和 HTML 体验版 |
+| [`pc/`](pc/) | PC build: a custom x86 kernel, desktop, terminal, YSH scripts, a QEMU launcher, and an optional local Chromium bridge |
+| [`android/`](android/) | Android build: the same kernel, a custom fixed-image x86 interpreter, an Android host, and an HTML demo |
 
-两个目录的 `src/os/` 是同一份内核源码。各端的构建方法、能力边界和测试方式见各自目录下的 `README.md`。
+Both builds share the same kernel source under `src/os/`. For build instructions, capability boundaries, and tests, see the `README.md` inside each directory.
 
-## 状态
+## Status
 
-- PC 端面向 QEMU i386，不需要联网即可运行核心功能。
-- Android 端是实验性源码，包含 Android 宿主与 WebView 浏览器；需要自己配置工具链构建，本仓库不包含预编译 APK、ROM 或签名密钥。
-- 这是一个实验项目：不具备原生 Android 应用兼容、通用进程隔离或真机驱动，也不适合作为日常主力系统。
-- 桌面按标签管理任务，每个标签都有关闭按钮；未保存的内容会随标签关闭一起清除，请先保存。
+- The PC build targets QEMU i386; its core features run without a network connection.
+- The Android build is experimental source. It requires your own toolchain to build; this repository contains no prebuilt APK, ROM, or signing keys.
+- This is an experimental project: it has no native Android app compatibility, no general process isolation, and no real-device drivers. It is not intended as a daily-driver system.
+- Tabs manage tasks; closing a tab also discards its unsaved contents, so save first.
 
-## 许可证
+## License
 
-本项目源代码采用 WTFPL v2（Do What The Fuck You Want To Public License），见 [`LICENSE`](LICENSE)。编译器、QEMU、Chromium、Android 系统组件以及用户自行提供的模型由各自项目提供，不包含在源码中。
+Source code is released under the WTFPL v2 (Do What The Fuck You Want To Public License), see [`LICENSE`](LICENSE). Compilers, QEMU, Chromium, Android system components, and user-provided models come from their respective projects and are not included in this source tree.
 
-本仓库不包含任何签名密钥。
+No signing keys are included.
