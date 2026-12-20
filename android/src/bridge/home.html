@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-Hans" data-engine="Chromium"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>YenOS · Chromium</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#e9f2ff;color:#132549;font:16px sans-serif}
+header{height:229px;position:relative;overflow:hidden;background:linear-gradient(#21194e,#873d90 50%,#ffc674);color:white;padding:21px 24px}
+svg{position:absolute;bottom:-1px;left:0;width:100%;pointer-events:none}
+small{display:block;letter-spacing:2px;font-weight:700;font-size:11px}
+h1{font-size:35px;letter-spacing:-1.6px;line-height:1.1;margin:12px 0 14px}
+button{position:relative;font:600 15px sans-serif;cursor:pointer;padding:13px 23px;border:0;border-radius:30px;background:#fdedb8;color:#171536}
+main{padding:24px 25px 20px}p{line-height:1.48;margin:11px 0 17px}input{font:500 17px sans-serif;border:2px solid #9ab6e8;border-radius:12px;width:100%;padding:12px;background:white;color:#121530}
+output{display:block;margin-top:17px;font:600 14px monospace;color:#35466c;overflow-wrap:anywhere}
+body.day header{background:linear-gradient(#00538d,#4fb5cd,#bff8cf)}body.day button{background:#abffd4}
+@media(max-width:340px),(max-height:450px){header{height:192px;padding:14px 20px}main{padding:15px}h1{font-size:29px}p{font-size:14px;margin-bottom:10px}output{margin-top:10px}}
+</style>
+<header>
+<small>YENOS &nbsp; / &nbsp; CHROMIUM &nbsp; • &nbsp; 01</small>
+<h1>Evening light</h1>
+<svg viewBox="0 0 432 150"><circle cx="340" cy="67" r="57" fill="#fff" opacity=".2"/><circle cx="340" cy="67" r="44" fill="#fff4cd"/>
+<path fill="#705086" d="M0 89L81 53 150 91 207 69 242 78 308 100 377 64 432 87V150H0"/>
+<path fill="#352653" d="M0 69L105 95 177 123 229 99 286 126 365 99 432 52V150H0"/>
+<path fill="#191a36" d="M0 85L105 118 190 144 248 131 292 138 380 113 432 83V150H0"/></svg>
+<button id="theme">Switch to day</button>
+</header>
+<main><small>LIVE RENDER &nbsp; / &nbsp; BLINK + V8</small>
+<p>This page is drawn by Chromium on the host. Switch the sky, then try the keyboard.</p>
+<input aria-label="Keyboard test" maxlength="40" placeholder="Type a message here" autocomplete="off">
+<output>INPUT &nbsp; / &nbsp; Ready</output></main>
+<script>
+const $=s=>document.querySelector(s)
+const btn=$('button'),field=$('input'),engine=document.documentElement.dataset.engine
+const cn=document.documentElement.lang.startsWith('zh')
+document.title='YenOS · '+engine
+$('header small').textContent='YENOS   /   '+engine.toUpperCase()+'   •   01'
+$('main small').textContent=cn?'离线测试页   /   '+engine:'LOCAL TEST   /   '+engine
+$('p').textContent=cn?'点按钮切换昼夜，试试在下方输入文字。这个页面由外部的 '+engine+' 渲染。':'Change the sky and type below. This page is rendered by '+engine+' outside YenOS.'
+field.placeholder=cn?'在这里输入文字':'Type a message here'
+function paint(day){
+  $('h1').textContent=cn?(day?'山间晨光':'日落时分'):(day?'Morning light':'Evening light')
+  btn.textContent=cn?(day?'切到夜晚':'切到白天'):(day?'Switch to dusk':'Switch to day')
+}
+btn.onclick=()=>paint(document.body.classList.toggle('day'))
+paint(false)
+field.oninput=()=>$('output').textContent=(cn?'输入   /   ':'INPUT   /   ')+(field.value||(cn?'等待输入':'Ready'))
+field.oninput()
+</script>
+</html>

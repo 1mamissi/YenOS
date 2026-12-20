@@ -1,0 +1,7 @@
+# Six jobs of 64 units
+SET 0
+REPEAT 6
+ADD 64
+END
+SHOW
+AI CHECK RAM

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101326">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>YenOS Lab 0.5</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#101326;height:100%;color:#fff9ef}
+body{height:100dvh;display:grid;place-items:center;font:16px system-ui,sans-serif;overflow:hidden;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:min(100%,50vh);width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/2));position:relative;aspect-ratio:1/2}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;image-rendering:pixelated;user-select:none;outline:none}
+#web{position:absolute;inset:19.44% 0 7.6%;padding:7%;background:#11152c;overflow:auto}
+h1{color:#fff9ef;font:700 28px monospace;margin:0 0 18px}
+p{line-height:1.65;color:#afb9d7;font-size:14px}
+#demo{background:#202541;color:#80f4d4}
+#sheet{position:absolute;inset:19.44% 0 7.6%;background:#11152c}
+#sheet button{margin:0;height:46px;line-height:18px;background:#202541;color:#80f4d4;border-radius:0}
+iframe{display:block;width:100%;height:calc(100% - 46px);border:0;background:#e9f2ff}
+input,button{border:0;width:100%;font:16px sans-serif;padding:13px 15px;border-radius:14px;display:block;margin:12px 0}
+input{height:52px;line-height:24px;background:#202541;color:white;outline-color:#80f4d4}
+button{background:#80f4d4;color:#101326;cursor:pointer;font-weight:600}
+#msg{position:fixed;bottom:9%;padding:12px 22px;max-width:min(380px,90vw);background:#333452;border-radius:12px;pointer-events:none;line-height:1.6}
+[hidden]{display:none!important}
+</style>
+<main>
+<canvas width="432" height="864" tabindex="0" aria-label="YenOS，点应用打开，点标签切换，点叉结束。右上角进入终端。"></canvas>
+<section id="web" hidden>
+<h1>Yen / WEB</h1>
+<input id="addr" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" placeholder="搜索或输入 HTTPS 网址" aria-label="地址">
+<button id="go">在新标签中打开</button>
+<button id="demo">试试离线网页</button>
+<p>网页版通过当前浏览器打开网页和下载链接。新标签会独立保留。</p>
+<p>安装 YenOS 安卓版后，网页可以直接在 WEB 标签内打开。</p>
+</section>
+<section id="sheet" hidden><button id="done">‹ 返回浏览器</button></section>
+<input type="file" id="pick" hidden>
+</main>
+<div id="msg" role="status" hidden></div>
+<noscript>请用启用了 JavaScript 的浏览器打开 HTML 文件。</noscript>
+<script>
+'use strict';
+(()=>{
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+const msg=document.getElementById('msg'),web=document.getElementById('web'), addr=document.getElementById('addr'),pick=document.getElementById('pick');
+const sheet=document.getElementById('sheet'),demo=document.getElementById('demo'),done=document.getElementById('done')
+let frame=null;
+function closeDemo(){
+  if(frame){frame.remove();frame=null}
+  sheet.hidden=true
+}
+done.onclick=closeDemo;
+let notice,timeout,failed=false;
+function tell(t,hold=false){clearTimeout(notice);msg.textContent=t;msg.hidden=false;if(!hold)notice=setTimeout(()=>msg.hidden=true,3600)}
+function load(){return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_SOURCE'),c=>c.charCodeAt(0)))).exports}
+try {
+ const vm=load(), mem=vm.memory.buffer, disk=new Uint8Array(mem,vm.saved(),2560);
+ const image=new ImageData(new Uint8ClampedArray(mem,vm.screen(),432*864*4),432,864);
+ const key='yen/0.2/store',start=performance.now();
+ try{const prior=localStorage.getItem(key);if(prior){const s=atob(prior);if(s.length===disk.length)for(let i=0;i<s.length;i++)disk[i]=s.charCodeAt(i)}}catch(_){tell('浏览器未提供本地存储，关闭后可能丢失存档。')}
+ // Prefer the device's Chinese typeface. The kernel has a pixel fallback.
+ function prepareFont(){
+   const scratch=document.createElement('canvas');scratch.width=scratch.height=24;
+   const g=scratch.getContext('2d',{willReadFrequently:true});
+   g.font='500 22px sans-serif';g.textAlign='center';g.fillStyle='#fff';
+   const masks=new Uint8Array(mem,vm.tiles(),128*144);
+   const seen=new Set();
+   for(let i=0;vm.scalar(i);i++){
+     const c=String.fromCodePoint(vm.scalar(i)),m=g.measureText(c);
+     g.clearRect(0,0,24,24);
+     g.fillText(c,12,Math.round(12+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2));
+     const frame=g.getImageData(0,0,24,24).data;
+     let z=0;
+     for(let q=0;q<144;q++){
+       let mask=0;
+       for(let j=0;j<4;j++)mask|=Math.round(frame[q*16+j*4+3]/85)<<(2*j);
+       z=(z*31+mask)|0;masks[144*i+q]=mask;
+     }
+     if(!z||seen.has(z))return;
+     seen.add(z);
+   }
+   vm.enableFont();
+ }
+ try{prepareFont()}catch(e){/* The built-in typeface remains available. */}
+ let english=null;
+ function language(en){
+    if(english===en)return;
+    english=en;document.documentElement.lang=en?'en':'zh-Hans';
+    const line=web.querySelectorAll('p');
+    demo.textContent=en?'Try the offline page':'试试离线网页';
+    done.textContent=en?'‹ Back':'‹ 返回浏览器';
+    web.querySelector('h1').textContent=en?'Yen / WEB':'Yen / 浏览器';
+    addr.placeholder=en?'Search or enter an HTTPS URL':'搜索或输入 HTTPS 网址';
+    addr.setAttribute('aria-label',en?'Address':'地址');
+    document.getElementById('go').textContent=en?'Open in a new tab':'在新标签中打开';
+    line[0].textContent=en?'Links open in a separate tab of your browser.':'网页版通过当前浏览器打开网页和下载链接。新标签会独立保留。';
+    line[1].textContent=en?'YenOS Lab on Android uses Android WebView for in-app browsing.':'安卓体验版使用系统 WebView 在应用内打开网页。';
+ }
+ function send(ev){
+   if(failed)return;
+   clearTimeout(timeout);
+   let d=new Date(), date=d.getFullYear()%100*10000+(d.getMonth()+1)*100+d.getDate();
+   let bits=vm.advance(ev,Math.floor((performance.now()-start)/10),date,d.getHours()*100+d.getMinutes());
+   if(bits<0){tell('YenOS 暂停运行 '+(-bits).toString(16),true);failed=true;return;}
+   language(Boolean(bits&128));
+   if(bits&1)ctx.putImageData(image,0,0);
+   if(bits&2){try{localStorage.setItem(key,btoa(String.fromCharCode(...disk)))}catch(_){tell('浏览器保存失败，内容仅在本次打开期间保留。')}}
+   if(bits&16){pick.value='';pick.click();}
+   if(!(bits&64)){addr.value='';closeDemo()}
+   sheet.hidden=!frame||!(bits&32);
+   web.hidden=!(bits&32);
+   if(!document.hidden){let speed=(bits>>2)&3;timeout=setTimeout(()=>send(0),speed===1?100:speed===2?1000:60025-Date.now()%60000)}
+ }
+ canvas.addEventListener('click',e=>{
+    const b=canvas.getBoundingClientRect(),x=Math.floor(432*(e.clientX-b.left)/b.width),y=Math.floor(864*(e.clientY-b.top)/b.height);
+    if(x>=0&&x<432&&y>=0&&y<864)send(0x80000000|(y<<16)|x);
+ });
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('visibilitychange',()=>{clearTimeout(timeout);if(!document.hidden)send(0)});
+ addEventListener('pageshow',e=>{if(e.persisted)send(0)});
+ addEventListener('pagehide',()=>clearTimeout(timeout));
+ document.addEventListener('keydown',e=>{
+    if(e.target===addr||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    let k=({Enter:10,Escape:27,Backspace:8,Tab:9,F1:131,F2:132,F3:133,F4:134,F5:135,F6:136,F7:139,F9:137,F10:130,F12:129})[e.key];
+    if(!k&&e.key.length===1&&e.key.charCodeAt(0)<127)k=e.key.charCodeAt(0);
+    if(k){e.preventDefault();send(k)}
+ });
+ pick.onchange=async()=>{
+   let f=pick.files[0];if(!f)return;
+   try{
+     if(!/\.(ysh|ypk)$/i.test(f.name)||f.size>880)throw Error();
+     let s=(await f.text()).replace(/\r/g,'');
+     if(!s||s.length>440||/[^\n -~]/.test(s))throw Error();
+     let bytes=new Uint8Array(mem,vm.inbox(),441);bytes.fill(0);bytes.set(new TextEncoder().encode(s.toUpperCase()));send(140);
+   }catch(_){tell('请选择 .ysh 或 .ypk 纯文本文件，限 440 个英文字符。')}
+ };
+ demo.onclick=()=>{
+   closeDemo()
+   const name=english?'the host browser':'当前浏览器'
+   let html=new TextDecoder().decode(Uint8Array.from(atob('OFFLINE_DOC'),c=>c.charCodeAt(0)))
+   frame=document.createElement('iframe')
+   frame.setAttribute('sandbox','allow-scripts')
+   frame.title='YenOS Lab'
+   frame.srcdoc=html.replace('zh-Hans',english?'en':'zh-Hans').replace('data-engine="Chromium"','data-engine="'+name+'"')
+   sheet.append(frame)
+   sheet.hidden=false
+ }
+ function go(){
+   const s=addr.value.trim();if(!s)return;
+   try{
+     let raw=/^[a-z][a-z0-9+.-]*:/i.test(s)?s:(!s.includes(' ')&&s.includes('.'))?'https://'+s:'https://www.google.com/search?q='+encodeURIComponent(s);
+     let u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password)throw Error();
+     window.open(u.href,'_blank','noopener,noreferrer');
+   }catch(_){tell(english?'Enter a valid HTTPS address.':'仅支持有效的 HTTPS 地址')}
+ }
+ document.getElementById('go').onclick=go;
+ addr.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)go();});
+ send(0);
+} catch(ex){tell('运行器未能启动，请用支持 WebAssembly 的浏览器打开下载的 HTML 文件。',true);console.error(ex)}
+})();
+</script>
+</html>

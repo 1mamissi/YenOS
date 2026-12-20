@@ -1,0 +1,9 @@
+MEM|memory usage|check ram|used memory|show memory|tab bytes|ram use|memory stats|free ram
+LS|list files|show documents|which files|my files|open folder|list directory|files on disk
+SYS|system version|which os|system info|os version|cpu architecture|kernel version|about yenos
+SAVE|save notes|write changes|save drafts|store notes|save my work|persist data
+EDIT|edit script|write script|new script|open editor|edit code|write program|create ysh
+RUN|run|run code|run my script|run script|execute code|start program|run ysh|execute script|launch program
+WEB|open browser|browse web|web page|internet|open website|visit site|web browser
+CALC|calculate|calculator|open calculator|math|arithmetic|do math
+CLOCK|stopwatch|timer|start timer|open clock|track time|measure time

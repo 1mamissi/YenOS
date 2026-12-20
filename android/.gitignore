@@ -1,0 +1,16 @@
+build/
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+*.img
+*.rom
+*.p12
+*.pem
+*.jks
+*.keystore
+*.key
+*.zip
+.env
+local.properties
+YenOS-Lab-*.html
